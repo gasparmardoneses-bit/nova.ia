@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Umbra</title>
+<style>
+  :root{
+    --bg:#0b0e14;
+    --bg-soft:#12161f;
+    --surface:#171c27;
+    --surface-2:#1e2430;
+    --border:#2a3142;
+    --text:#eef1f7;
+    --text-dim:#8892a6;
+    --accent:#7c5cff;
+    --accent-2:#4ac6ff;
+    --accent-3:#ff6fa5;
+    --claude:#7c9eff;
+    --gemini:#4ac6ff;
+    --groq:#ff9d5c;
+    --radius:16px;
+    --font:'Inter','Segoe UI',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    background:
+      radial-gradient(circle at 15% 0%, rgba(124,92,255,0.16), transparent 45%),
+      radial-gradient(circle at 90% 15%, rgba(74,198,255,0.10), transparent 40%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--font);
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  header{
+    padding:18px 28px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:14px;
+    border-bottom:1px solid var(--border);
+    backdrop-filter:blur(6px);
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .logo{
+    width:36px;height:36px;
+    border-radius:11px;
+    background:linear-gradient(135deg, var(--accent), var(--accent-2));
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;
+    font-size:15px;
+    color:#fff;
+    box-shadow:0 4px 18px rgba(124,92,255,0.45);
+    flex-shrink:0;
+  }
+  .brand-text h1{
+    margin:0;
+    font-size:17px;
+    font-weight:700;
+    letter-spacing:-0.01em;
+  }
+  .brand-text .tag{
+    font-size:11px;
+    color:var(--text-dim);
+    letter-spacing:.03em;
+  }
+
+  .modelbar{
+    display:flex;
+    gap:10px;
+    align-items:center;
+    flex-wrap:wrap;
+  }
+  .modelpick{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:6px 10px 6px 12px;
+  }
+  .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+  .dot.claude{background:var(--claude);box-shadow:0 0 8px var(--claude);}
+  .dot.gemini{background:var(--gemini);box-shadow:0 0 8px var(--gemini);}
+  .dot.groq{background:var(--groq);box-shadow:0 0 8px var(--groq);}
+  .dot.mode{
+    background:linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow:0 0 8px var(--accent);
+    animation:pulse-dot 1.8s infinite ease-in-out;
+  }
+  @keyframes pulse-dot{
+    0%,100%{ transform:scale(1); opacity:1; }
+    50%{ transform:scale(1.35); opacity:.7; }
+  }
+  .modelpick-single select{ font-weight:600; }
+  select{
+    font-family:var(--font);
+    font-size:12px;
+    font-weight:500;
+    color:var(--text);
+    background:transparent;
+    border:none;
+    outline:none;
+    cursor:pointer;
+    padding:2px 0;
+  }
+  select option{ background:var(--surface-2); color:var(--text); }
+
+  .messages{
+    flex:1;
+    overflow-y:auto;
+    padding:36px 10vw;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+  }
+  .messages::-webkit-scrollbar{width:8px;}
+  .messages::-webkit-scrollbar-thumb{background:var(--border);border-radius:8px;}
+
+  .row{ display:flex; }
+  .row.user{ justify-content:flex-end; }
+  .row.assistant{ justify-content:flex-start; }
+
+  .bubble{
+    max-width:720px;
+    padding:14px 18px;
+    border-radius:var(--radius);
+    font-size:15px;
+    line-height:1.65;
+    white-space:pre-wrap;
+    word-wrap:break-word;
+  }
+  .bubble.user{
+    background:linear-gradient(135deg, var(--accent), #5a3fd6);
+    color:#fff;
+    border-bottom-right-radius:5px;
+    box-shadow:0 6px 20px rgba(124,92,255,0.25);
+  }
+  .bubble.assistant{
+    background:var(--surface);
+    border:1px solid var(--border);
+    color:var(--text);
+    border-bottom-left-radius:5px;
+  }
+  .bubble.error{
+    border-color:#ff5c7a;
+    color:#ff9db0;
+    background:rgba(255,92,122,0.08);
+  }
+  .msg-label{
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--text-dim);
+    margin-bottom:6px;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .msg-label .logo-mini{
+    width:16px;height:16px;
+    border-radius:5px;
+    background:linear-gradient(135deg, var(--accent), var(--accent-2));
+    display:inline-block;
+  }
+
+  .typing{ display:flex; gap:4px; padding:4px 2px; }
+  .typing span{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--text-dim);
+    animation:blink 1.2s infinite ease-in-out;
+  }
+  .typing span:nth-child(2){animation-delay:.2s;}
+  .typing span:nth-child(3){animation-delay:.4s;}
+  @keyframes blink{ 0%,80%,100%{opacity:.25;transform:scale(0.85);} 40%{opacity:1;transform:scale(1);} }
+
+  .empty{
+    margin:auto;
+    text-align:center;
+    color:var(--text-dim);
+    max-width:440px;
+    padding:0 20px;
+  }
+  .empty .logo{
+    margin:0 auto 18px;
+    width:56px;height:56px;
+    border-radius:16px;
+    font-size:22px;
+  }
+  .empty h2{
+    color:var(--text);
+    font-size:19px;
+    margin:0 0 8px;
+    font-weight:700;
+  }
+  .empty p{ font-size:13.5px; line-height:1.6; margin:0; }
+
+  form{
+    padding:18px 10vw 26px;
+    display:flex;
+    gap:10px;
+  }
+  .inputwrap{
+    flex:1;
+    display:flex;
+    align-items:flex-end;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:6px 6px 6px 18px;
+    transition:border-color .15s;
+  }
+  .inputwrap:focus-within{ border-color:var(--accent); }
+  textarea{
+    flex:1;
+    font-family:var(--font);
+    font-size:14.5px;
+    color:var(--text);
+    background:transparent;
+    border:none;
+    outline:none;
+    resize:none;
+    height:26px;
+    max-height:400px;
+    line-height:1.5;
+    padding:8px 0;
+  }
+  textarea::placeholder{ color:var(--text-dim); }
+  button{
+    font-family:var(--font);
+    font-size:13px;
+    font-weight:600;
+    background:linear-gradient(135deg, var(--accent), var(--accent-2));
+    color:#fff;
+    border:none;
+    border-radius:12px;
+    padding:10px 22px;
+    cursor:pointer;
+    transition:opacity .15s, transform .1s;
+    flex-shrink:0;
+  }
+  button:hover:not(:disabled){ opacity:.9; }
+  button:active:not(:disabled){ transform:scale(0.97); }
+  button:disabled{ opacity:.35; cursor:default; }
+
+  .file-card{
+    display:flex; align-items:center; gap:14px;
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:14px; padding:14px 16px; max-width:420px; margin-top:6px;
+  }
+  .file-card .file-icon{
+    width:38px; height:38px; border-radius:10px;
+    background:var(--bg); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    font-size:15px; flex-shrink:0;
+  }
+  .file-card .file-info{ flex:1; min-width:0; }
+  .file-card .file-name{ font-size:14px; font-weight:600; }
+  .file-card .file-type{ font-size:11px; color:var(--text-dim); }
+  .file-card .file-download{
+    font-family:var(--font); font-size:12px; font-weight:600;
+    background:var(--surface-2); color:var(--text); border:1px solid var(--border);
+    border-radius:10px; padding:8px 14px; cursor:pointer; flex-shrink:0;
+  }
+  .file-card .file-download:hover{ border-color:var(--accent); }
+
+  @media(max-width:720px){
+    .messages{ padding:24px 5vw; }
+    form{ padding:14px 5vw 20px; }
+    header{ padding:14px 16px; }
+  }
+</style>
+</head>
+<body>
+<div id="brilloOverlay" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9999;transition:opacity .2s;"></div>
+
+
+<header>
+  <div class="brand">
+    <div class="logo">U</div>
+    <div class="brand-text">
+      <h1>Umbra</h1>
+      <div class="tag">Varias inteligencias, una sola respuesta</div>
+    </div>
+  </div>
+  <div class="modelbar">
+    <div class="modelpick modelpick-single">
+      <span class="dot mode"></span>
+      <select id="modeSelect">
+        <option value="rapido">Modo Rápido</option>
+        <option value="equilibrado" selected>Modo Equilibrado</option>
+        <option value="potencia">Máxima Potencia</option>
+      </select>
+    </div>
+    <div class="modelpick">
+      <input id="ollamaUrlInput" type="text" placeholder="URL de Ollama (opcional)" style="background:transparent;border:none;outline:none;color:var(--text);font-family:var(--font);font-size:12px;width:170px;">
+    </div>
+  </div>
+</header>
+
+<div class="messages" id="msgsFusion">
+  <div class="empty" id="emptyState">
+    <div class="logo">U</div>
+    <h2>¿En qué puedo ayudarte?</h2>
+    <p>Escribí tu pregunta y Umbra te va a responder combinando lo mejor de varios modelos de inteligencia artificial.</p>
+  </div>
+</div>
+
+<form id="form">
+  <div class="inputwrap">
+    <textarea id="input" placeholder="Escribí un mensaje…" rows="1"></textarea>
+  </div>
+  <button type="submit" id="sendBtn">Enviar</button>
+</form>
+
+<script>
+const BACKEND_URL = "https://novagenai.gaspar-mardones-es.workers.dev";
+
+const msgsFusion = document.getElementById('msgsFusion');
+const formEl = document.getElementById('form');
+const inputEl = document.getElementById('input');
+const sendBtn = document.getElementById('sendBtn');
+const modeSelectEl = document.getElementById('modeSelect');
+
+const MODE_PRESETS = {
+  rapido:      { claude: 'claude-haiku-4-5-20251001', gemini: 'gemini-3.5-flash-lite', groq: 'openai/gpt-oss-20b' },
+  equilibrado: { claude: 'claude-sonnet-4-6',          gemini: 'gemini-3.6-flash',      groq: 'openai/gpt-oss-120b' },
+  potencia:    { claude: 'claude-opus-4-8',            gemini: 'gemini-3.7-flash',      groq: 'openai/gpt-oss-120b' },
+};
+
+let claudeHistory = [];
+let geminiHistory = [];
+let groqHistory = [];
+let ollamaHistory = [];
+let mistralHistory = [];
+
+const ollamaUrlInput = document.getElementById('ollamaUrlInput');
+ollamaUrlInput.value = localStorage.getItem('ollamaUrl') || '';
+ollamaUrlInput.addEventListener('input', () => {
+  localStorage.setItem('ollamaUrl', ollamaUrlInput.value.trim());
+});
+
+function clearEmpty(){
+  const e = document.getElementById('emptyState');
+  if(e) e.remove();
+}
+
+// Extensiones e íconos según el lenguaje detectado en un bloque de código ```lenguaje
+const TIPOS_ARCHIVO = {
+  html: { ext: 'html', label: 'Código · HTML', icon: '</>' },
+  css: { ext: 'css', label: 'Código · CSS', icon: '</>' },
+  javascript: { ext: 'js', label: 'Código · JavaScript', icon: '</>' },
+  js: { ext: 'js', label: 'Código · JavaScript', icon: '</>' },
+  python: { ext: 'py', label: 'Código · Python', icon: '</>' },
+  py: { ext: 'py', label: 'Código · Python', icon: '</>' },
+  json: { ext: 'json', label: 'Código · JSON', icon: '{ }' },
+  bash: { ext: 'sh', label: 'Código · Bash', icon: '>_' },
+  sh: { ext: 'sh', label: 'Código · Bash', icon: '>_' },
+};
+
+// Busca el primer bloque ```lenguaje ... ``` en el texto. Devuelve {antes, lenguaje, codigo, despues} o null.
+function extraerBloqueCodigo(texto){
+  const match = texto.match(/```(\w+)?\n([\s\S]*?)```/);
+  if(!match) return null;
+  const lenguaje = (match[1] || 'txt').toLowerCase();
+  const codigo = match[2];
+  const antes = texto.slice(0, match.index).trim();
+  const despues = texto.slice(match.index + match[0].length).trim();
+  return { antes, lenguaje, codigo, despues };
+}
+
+function crearFileCard(lenguaje, codigo){
+  const tipo = TIPOS_ARCHIVO[lenguaje] || { ext: 'txt', label: 'Código · ' + lenguaje.toUpperCase(), icon: '</>' };
+  const nombreArchivo = `umbra-archivo.${tipo.ext}`;
+
+  const card = document.createElement('div');
+  card.className = 'file-card';
+
+  const icon = document.createElement('div');
+  icon.className = 'file-icon';
+  icon.textContent = tipo.icon;
+
+  const info = document.createElement('div');
+  info.className = 'file-info';
+  info.innerHTML = `<div class="file-name">${nombreArchivo}</div><div class="file-type">${tipo.label}</div>`;
+
+  const btn = document.createElement('button');
+  btn.className = 'file-download';
+  btn.textContent = 'Descargar';
+  btn.onclick = () => {
+    const blob = new Blob([codigo], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nombreArchivo;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  card.appendChild(icon);
+  card.appendChild(info);
+  card.appendChild(btn);
+  return card;
+}
+
+function addBubble(role, text, isError){
+  clearEmpty();
+  const row = document.createElement('div');
+  row.className = 'row ' + role;
+  const wrap = document.createElement('div');
+  wrap.style.display = 'flex';
+  wrap.style.flexDirection = 'column';
+  wrap.style.maxWidth = '720px';
+
+  if(role === 'assistant'){
+    const label = document.createElement('div');
+    label.className = 'msg-label';
+    label.innerHTML = '<span class="logo-mini"></span> Umbra';
+    wrap.appendChild(label);
+  }
+
+  const bloque = role === 'assistant' && !isError ? extraerBloqueCodigo(text) : null;
+
+  if(bloque){
+    // Si hay texto antes del código (ej: "Acá tenés tu archivo:"), lo mostramos como burbuja normal
+    if(bloque.antes){
+      const bAntes = document.createElement('div');
+      bAntes.className = 'bubble assistant';
+      bAntes.textContent = bloque.antes;
+      wrap.appendChild(bAntes);
+    }
+    wrap.appendChild(crearFileCard(bloque.lenguaje, bloque.codigo));
+    if(bloque.despues){
+      const bDespues = document.createElement('div');
+      bDespues.className = 'bubble assistant';
+      bDespues.style.marginTop = '8px';
+      bDespues.textContent = bloque.despues;
+      wrap.appendChild(bDespues);
+    }
+    row.appendChild(wrap);
+    msgsFusion.appendChild(row);
+    msgsFusion.scrollTop = msgsFusion.scrollHeight;
+    return wrap;
+  }
+
+  const b = document.createElement('div');
+  b.className = 'bubble ' + role + (isError ? ' error' : '');
+  b.textContent = text;
+  wrap.appendChild(b);
+
+  if(role === 'assistant' && !isError){
+    wrap.appendChild(crearToolbar(text));
+  }
+
+  row.appendChild(wrap);
+  msgsFusion.appendChild(row);
+  msgsFusion.scrollTop = msgsFusion.scrollHeight;
+  return b;
+}
+
+function crearToolbar(texto){
+  const toolbar = document.createElement('div');
+  toolbar.style.display = 'flex';
+  toolbar.style.gap = '8px';
+  toolbar.style.marginTop = '6px';
+
+  function botonAccion(etiqueta, onClick){
+    const btn = document.createElement('button');
+    btn.textContent = etiqueta;
+    btn.style.cssText = 'background:transparent;border:1px solid var(--border);color:var(--text-dim);font-size:11px;padding:4px 10px;border-radius:8px;cursor:pointer;';
+    btn.addEventListener('mouseenter', () => btn.style.borderColor = 'var(--accent)');
+    btn.addEventListener('mouseleave', () => btn.style.borderColor = 'var(--border)');
+    btn.onclick = onClick;
+    return btn;
+  }
+
+  const btnCopiar = botonAccion('📋 Copiar', async () => {
+    await navigator.clipboard.writeText(texto);
+    btnCopiar.textContent = '✅ Copiado';
+    setTimeout(() => btnCopiar.textContent = '📋 Copiar', 1500);
+  });
+
+  const btnAbrir = botonAccion('↗️ Abrir', () => {
+    const blob = new Blob([texto], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+  });
+
+  const btnDescargar = botonAccion('⬇️ Descargar', () => {
+    const blob = new Blob([texto], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'respuesta-umbra.txt';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  toolbar.appendChild(btnCopiar);
+  toolbar.appendChild(btnAbrir);
+  toolbar.appendChild(btnDescargar);
+  return toolbar;
+}
+
+function addTyping(){
+  clearEmpty();
+  const row = document.createElement('div');
+  row.className = 'row assistant';
+  row.id = 'typingRow';
+  const wrap = document.createElement('div');
+  wrap.style.display = 'flex';
+  wrap.style.flexDirection = 'column';
+
+  const label = document.createElement('div');
+  label.className = 'msg-label';
+  label.innerHTML = '<span class="logo-mini"></span> Umbra';
+  wrap.appendChild(label);
+
+  const b = document.createElement('div');
+  b.className = 'bubble assistant';
+  b.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+  wrap.appendChild(b);
+  row.appendChild(wrap);
+  msgsFusion.appendChild(row);
+  msgsFusion.scrollTop = msgsFusion.scrollHeight;
+}
+
+function removeTyping(){
+  const t = document.getElementById('typingRow');
+  if(t) t.remove();
+}
+
+// Detecta comandos simples (abrir sitios web) antes de preguntarle a las IAs.
+// Devuelve un texto de confirmación si ejecutó un comando, o null si no era un comando.
+const SITIOS = [
+  { keywords: ['youtube'], nombre: 'YouTube', url: 'https://www.youtube.com', busqueda: 'https://www.youtube.com/results?search_query=', emoji: '🎬' },
+  { keywords: ['spotify'], nombre: 'Spotify', url: 'https://open.spotify.com', busqueda: 'https://open.spotify.com/search/', emoji: '🎵' },
+  { keywords: ['google'], nombre: 'Google', url: 'https://www.google.com', busqueda: 'https://www.google.com/search?q=', emoji: '🔎' },
+  { keywords: ['gmail', 'correo', 'mail'], nombre: 'Gmail', url: 'https://mail.google.com', busqueda: null, emoji: '📧' },
+  { keywords: ['whatsapp', 'wasap', 'wsp'], nombre: 'WhatsApp', url: 'https://web.whatsapp.com', busqueda: null, emoji: '💬' },
+  { keywords: ['instagram', 'insta', 'ig'], nombre: 'Instagram', url: 'https://www.instagram.com', busqueda: null, emoji: '📸' },
+  { keywords: ['facebook', 'face', 'fb'], nombre: 'Facebook', url: 'https://www.facebook.com', busqueda: null, emoji: '📘' },
+  { keywords: ['twitter', 'x.com'], nombre: 'X', url: 'https://x.com', busqueda: null, emoji: '🐦' },
+  { keywords: ['tiktok', 'tik tok'], nombre: 'TikTok', url: 'https://www.tiktok.com', busqueda: null, emoji: '🎵' },
+  { keywords: ['netflix'], nombre: 'Netflix', url: 'https://www.netflix.com', busqueda: null, emoji: '🎥' },
+  { keywords: ['amazon'], nombre: 'Amazon', url: 'https://www.amazon.com', busqueda: 'https://www.amazon.com/s?k=', emoji: '📦' },
+  { keywords: ['wikipedia', 'wiki'], nombre: 'Wikipedia', url: 'https://es.wikipedia.org', busqueda: 'https://es.wikipedia.org/wiki/Special:Search?search=', emoji: '📖' },
+  { keywords: ['maps', 'mapa', 'google maps', 'ubicacion'], nombre: 'Google Maps', url: 'https://maps.google.com', busqueda: 'https://www.google.com/maps/search/', emoji: '🗺️' },
+  { keywords: ['discord'], nombre: 'Discord', url: 'https://discord.com/app', busqueda: null, emoji: '🎮' },
+  { keywords: ['github'], nombre: 'GitHub', url: 'https://github.com', busqueda: 'https://github.com/search?q=', emoji: '💻' },
+  { keywords: ['twitch'], nombre: 'Twitch', url: 'https://www.twitch.tv', busqueda: null, emoji: '🎮' },
+  { keywords: ['drive', 'google drive'], nombre: 'Google Drive', url: 'https://drive.google.com', busqueda: null, emoji: '📁' },
+  { keywords: ['calendario', 'calendar', 'google calendar'], nombre: 'Google Calendar', url: 'https://calendar.google.com', busqueda: null, emoji: '📅' },
+  { keywords: ['reddit'], nombre: 'Reddit', url: 'https://www.reddit.com', busqueda: 'https://www.reddit.com/search/?q=', emoji: '👽' },
+  { keywords: ['linkedin'], nombre: 'LinkedIn', url: 'https://www.linkedin.com', busqueda: null, emoji: '💼' },
+  { keywords: ['pinterest'], nombre: 'Pinterest', url: 'https://www.pinterest.com', busqueda: 'https://www.pinterest.com/search/pins/?q=', emoji: '📌' },
+  { keywords: ['telegram'], nombre: 'Telegram', url: 'https://web.telegram.org', busqueda: null, emoji: '✈️' },
+  { keywords: ['disney', 'disney plus', 'disney+'], nombre: 'Disney+', url: 'https://www.disneyplus.com', busqueda: null, emoji: '🏰' },
+  { keywords: ['hbo', 'max'], nombre: 'HBO Max', url: 'https://play.max.com', busqueda: null, emoji: '🎞️' },
+  { keywords: ['prime video', 'amazon prime'], nombre: 'Prime Video', url: 'https://www.primevideo.com', busqueda: null, emoji: '📺' },
+  { keywords: ['steam'], nombre: 'Steam', url: 'https://store.steampowered.com', busqueda: 'https://store.steampowered.com/search/?term=', emoji: '🎮' },
+  { keywords: ['deezer'], nombre: 'Deezer', url: 'https://www.deezer.com', busqueda: null, emoji: '🎧' },
+  { keywords: ['soundcloud'], nombre: 'SoundCloud', url: 'https://soundcloud.com', busqueda: 'https://soundcloud.com/search?q=', emoji: '🔊' },
+  { keywords: ['mercado libre', 'mercadolibre'], nombre: 'Mercado Libre', url: 'https://www.mercadolibre.com', busqueda: 'https://listado.mercadolibre.com/', emoji: '🛒' },
+  { keywords: ['clima', 'tiempo'], nombre: 'el clima', url: 'https://www.google.com/search?q=clima', busqueda: 'https://www.google.com/search?q=clima+en+', emoji: '🌤️' },
+  { keywords: ['traductor', 'traducir', 'google translate'], nombre: 'Google Traductor', url: 'https://translate.google.com', busqueda: 'https://translate.google.com/?text=', emoji: '🌐' },
+  { keywords: ['noticias'], nombre: 'noticias', url: 'https://news.google.com', busqueda: 'https://news.google.com/search?q=', emoji: '📰' },
+  // Otras IAs
+  { keywords: ['chatgpt', 'chat gpt'], nombre: 'ChatGPT', url: 'https://chat.openai.com', busqueda: null, emoji: '🤖' },
+  { keywords: ['claude'], nombre: 'Claude', url: 'https://claude.ai', busqueda: null, emoji: '🤖' },
+  { keywords: ['gemini', 'bard'], nombre: 'Gemini', url: 'https://gemini.google.com', busqueda: null, emoji: '🤖' },
+  { keywords: ['copilot'], nombre: 'Copilot', url: 'https://copilot.microsoft.com', busqueda: null, emoji: '🤖' },
+  { keywords: ['perplexity'], nombre: 'Perplexity', url: 'https://www.perplexity.ai', busqueda: null, emoji: '🤖' },
+  { keywords: ['deepseek'], nombre: 'DeepSeek', url: 'https://chat.deepseek.com', busqueda: null, emoji: '🤖' },
+  { keywords: ['grok'], nombre: 'Grok', url: 'https://grok.com', busqueda: null, emoji: '🤖' },
+  // Más de Google
+  { keywords: ['google fotos', 'fotos'], nombre: 'Google Fotos', url: 'https://photos.google.com', busqueda: null, emoji: '🖼️' },
+  { keywords: ['google docs', 'documentos'], nombre: 'Google Docs', url: 'https://docs.google.com', busqueda: null, emoji: '📄' },
+  { keywords: ['google sheets', 'hojas de calculo', 'excel online'], nombre: 'Google Sheets', url: 'https://sheets.google.com', busqueda: null, emoji: '📊' },
+  { keywords: ['google slides', 'presentaciones'], nombre: 'Google Slides', url: 'https://slides.google.com', busqueda: null, emoji: '📽️' },
+  { keywords: ['google play', 'play store'], nombre: 'Google Play', url: 'https://play.google.com', busqueda: 'https://play.google.com/store/search?q=', emoji: '📱' },
+  { keywords: ['google fit'], nombre: 'Google Fit', url: 'https://www.google.com/fit', busqueda: null, emoji: '⌚' },
+  { keywords: ['street view'], nombre: 'Street View', url: 'https://www.google.com/streetview', busqueda: null, emoji: '🛣️' },
+  { keywords: ['traductor de imagenes', 'lens', 'google lens'], nombre: 'Google Lens', url: 'https://lens.google.com', busqueda: null, emoji: '🔍' },
+  // Más variedad
+  { keywords: ['ebay'], nombre: 'eBay', url: 'https://www.ebay.com', busqueda: 'https://www.ebay.com/sch/i.html?_nkw=', emoji: '🛍️' },
+  { keywords: ['aliexpress'], nombre: 'AliExpress', url: 'https://www.aliexpress.com', busqueda: 'https://www.aliexpress.com/wholesale?SearchText=', emoji: '📦' },
+  { keywords: ['duolingo'], nombre: 'Duolingo', url: 'https://www.duolingo.com', busqueda: null, emoji: '🦉' },
+  { keywords: ['canva'], nombre: 'Canva', url: 'https://www.canva.com', busqueda: null, emoji: '🎨' },
+  { keywords: ['notion'], nombre: 'Notion', url: 'https://www.notion.so', busqueda: null, emoji: '📝' },
+  { keywords: ['trello'], nombre: 'Trello', url: 'https://trello.com', busqueda: null, emoji: '📋' },
+  { keywords: ['zoom'], nombre: 'Zoom', url: 'https://zoom.us', busqueda: null, emoji: '📹' },
+  { keywords: ['meet', 'google meet'], nombre: 'Google Meet', url: 'https://meet.google.com', busqueda: null, emoji: '📹' },
+  { keywords: ['booking'], nombre: 'Booking', url: 'https://www.booking.com', busqueda: null, emoji: '🏨' },
+  { keywords: ['despegar'], nombre: 'Despegar', url: 'https://www.despegar.com', busqueda: null, emoji: '✈️' },
+  { keywords: ['imdb'], nombre: 'IMDb', url: 'https://www.imdb.com', busqueda: 'https://www.imdb.com/find/?q=', emoji: '🎬' },
+  { keywords: ['dropbox'], nombre: 'Dropbox', url: 'https://www.dropbox.com', busqueda: null, emoji: '📦' },
+  { keywords: ['outlook', 'hotmail'], nombre: 'Outlook', url: 'https://outlook.com', busqueda: null, emoji: '📧' },
+  { keywords: ['yahoo'], nombre: 'Yahoo', url: 'https://www.yahoo.com', busqueda: 'https://search.yahoo.com/search?p=', emoji: '🔎' },
+  { keywords: ['bing'], nombre: 'Bing', url: 'https://www.bing.com', busqueda: 'https://www.bing.com/search?q=', emoji: '🔎' },
+  { keywords: ['duckduckgo'], nombre: 'DuckDuckGo', url: 'https://duckduckgo.com', busqueda: 'https://duckduckgo.com/?q=', emoji: '🦆' },
+];
+
+// Comandos de utilidad que no abren páginas, solo responden algo directo
+// Colores en español mapeados a valores CSS reales
+const COLORES = {
+  rojo:'#dc2626', azul:'#2563eb', verde:'#16a34a', amarillo:'#eab308',
+  negro:'#0b0e14', blanco:'#f5f5f5', gris:'#6b7280', naranja:'#f97316',
+  morado:'#7c3aed', purpura:'#7c3aed', púrpura:'#7c3aed', rosa:'#ec4899',
+  celeste:'#38bdf8', violeta:'#8b5cf6', dorado:'#d4af37', plateado:'#c0c0c0',
+  turquesa:'#14b8a6', marron:'#78350f', marrón:'#78350f', café:'#78350f',
+  beige:'#e8dcc8', cian:'#06b6d4', magenta:'#d946ef', lima:'#84cc16',
+  indigo:'#4f46e5', índigo:'#4f46e5', fucsia:'#e11d48', coral:'#ff6f61',
+  salmon:'#fa8072', salmón:'#fa8072', lavanda:'#b57edc', menta:'#3eb489',
+  oliva:'#808000', cobre:'#b87333', bronce:'#cd7f32', esmeralda:'#50c878',
+  jade:'#00a86b', vino:'#722f37', ocre:'#cc7722', mostaza:'#ffdb58',
+  crema:'#fffdd0', marfil:'#fffff0', perla:'#eae0c8', ambar:'#ffbf00',
+  ámbar:'#ffbf00', zafiro:'#0f52ba', rubi:'#e0115f', rubí:'#e0115f',
+  aqua:'#00ffff', aguamarina:'#7fffd4', chocolate:'#7b3f00', caramelo:'#c68e17',
+  granate:'#800000', borgoña:'#800020', neon:'#39ff14', neón:'#39ff14',
+  pistacho:'#93c572', durazno:'#ffcba4', vainilla:'#f3e5ab', arena:'#c2b280',
+  humo:'#848482', carbon:'#36454f', carbón:'#36454f', plata:'#c0c0c0',
+  cobalto:'#0047ab', cielo:'#87ceeb',
+};
+
+// El diseño original de Umbra (fondo oscuro con degradés azul/morado)
+const FONDO_PREDETERMINADO = `
+  radial-gradient(circle at 15% 0%, rgba(124,92,255,0.16), transparent 45%),
+  radial-gradient(circle at 90% 15%, rgba(74,198,255,0.10), transparent 40%),
+  #0b0e14
+`;
+
+let ultimoColorHex = '#0b0e14'; // para poder aclarar/oscurecer relativo al último color puesto
+
+function ajustarBrilloColor(hex, porcentaje){
+  hex = hex.replace('#', '');
+  if(hex.length === 3) hex = hex.split('').map(c => c+c).join('');
+  const num = parseInt(hex, 16);
+  let r = (num >> 16) + porcentaje;
+  let g = ((num >> 8) & 0x00FF) + porcentaje;
+  let b = (num & 0x0000FF) + porcentaje;
+  r = Math.max(0, Math.min(255, r));
+  g = Math.max(0, Math.min(255, g));
+  b = Math.max(0, Math.min(255, b));
+  return '#' + (0x1000000 + r*0x10000 + g*0x100 + b).toString(16).slice(1);
+}
+
+// Variantes/sinónimos comunes que no están como clave exacta en COLORES
+const SINONIMOS_COLOR = {
+  anaranjado:'naranja', naranjado:'naranja', anaranjada:'naranja',
+  colorado:'rojo', colorada:'rojo', carmesi:'rojo', carmesí:'rojo', escarlata:'rojo', rojizo:'rojo', rojiza:'rojo',
+  azulado:'azul', azulada:'azul', celestial:'celeste',
+  verdoso:'verde', verdosa:'verde', esmeraldino:'esmeralda',
+  amarillento:'amarillo', amarillenta:'amarillo', dorada:'dorado',
+  rosado:'rosa', rosadita:'rosa', rosita:'rosa', fucsia_claro:'fucsia',
+  morada:'morado', violaceo:'violeta', violáceo:'violeta', violacea:'violeta', violácea:'violeta',
+  grisaceo:'gris', grisáceo:'gris', grisacea:'gris', plomizo:'gris', plomo:'gris',
+  blancuzco:'blanco', blanquecino:'blanco',
+  negruzco:'negro', oscuro_total:'negro',
+  marroncito:'marron', castaño:'marron', castano:'marron',
+  celestito:'celeste', cielito:'celeste',
+};
+
+function intentarColorFondo(texto){
+  const t = texto.toLowerCase().trim();
+
+  if (!t.includes('fondo')) return null;
+
+  if (/predeterminad[oa]|original|por defecto/.test(t)) {
+    document.body.style.background = FONDO_PREDETERMINADO;
+    ultimoColorHex = '#0b0e14';
+    return 'Fondo restaurado al diseño original 🌌';
+  }
+
+  if (/m[aá]s\s+clar[oa]/.test(t)) {
+    ultimoColorHex = ajustarBrilloColor(ultimoColorHex, 35);
+    document.body.style.background = ultimoColorHex;
+    return 'Fondo más claro ☀️';
+  }
+  if (/m[aá]s\s+oscur[oa]/.test(t)) {
+    ultimoColorHex = ajustarBrilloColor(ultimoColorHex, -35);
+    document.body.style.background = ultimoColorHex;
+    return 'Fondo más oscuro 🌑';
+  }
+
+  const palabras = t.replace(/[.,!?]/g, '').split(/\s+/);
+
+  // 1. Coincidencia exacta en el diccionario principal
+  for (const palabra of palabras) {
+    if (COLORES[palabra]) {
+      ultimoColorHex = COLORES[palabra];
+      document.body.style.background = ultimoColorHex;
+      return `Fondo cambiado a ${palabra} 🎨`;
+    }
+  }
+
+  // 2. Sinónimos/variantes (anaranjado, rojizo, morada, etc.)
+  for (const palabra of palabras) {
+    if (SINONIMOS_COLOR[palabra]) {
+      const base = SINONIMOS_COLOR[palabra];
+      ultimoColorHex = COLORES[base];
+      document.body.style.background = ultimoColorHex;
+      return `Fondo cambiado a ${palabra} 🎨`;
+    }
+  }
+
+  // 3. Coincidencia parcial: la palabra contiene el nombre de un color conocido
+  //    (cubre casos como "anaranjado" que contiene "naranja")
+  for (const palabra of palabras) {
+    for (const [clave, valor] of Object.entries(COLORES)) {
+      if (clave.length >= 4 && palabra.includes(clave)) {
+        ultimoColorHex = valor;
+        document.body.style.background = ultimoColorHex;
+        return `Fondo cambiado a ${palabra} 🎨`;
+      }
+    }
+  }
+
+  // 4. Por si escribís el color en inglés u otro válido en CSS
+  for (const palabra of palabras) {
+    if (palabra.length > 2 && CSS.supports('color', palabra)) {
+      document.body.style.background = palabra;
+      return `Fondo cambiado a ${palabra} 🎨`;
+    }
+  }
+
+  return null;
+}
+
+const UTILIDADES = [
+  { keywords: ['que hora es', 'qué hora es'], respuesta: () => `Son las ${new Date().toLocaleTimeString('es-CL', {hour:'2-digit', minute:'2-digit'})}. 🕒` },
+  { keywords: ['que dia es', 'qué día es', 'fecha de hoy'], respuesta: () => `Hoy es ${new Date().toLocaleDateString('es-CL', {weekday:'long', year:'numeric', month:'long', day:'numeric'})}. 📅` },
+];
+
+// Verbos que indican "abrir algo" (se limpian del texto antes de buscar el sitio)
+const VERBOS_ABRIR = /^(abr[ií]|abre|abrir|entra a|entrar a|anda a|and(a|á) a|ve a|vete a|mu[eé]strame|quiero ver|llevame a|llévame a|metete en|meteme en)\s+/i;
+
+function extraerBusqueda(texto, keyword) {
+  return texto
+    .replace(VERBOS_ABRIR, '')
+    .replace(/^(pon(e|é)?|reproduc[ei]|reproduc[ií]r|toca|busca(r)?|quiero escuchar)\s*/i, '')
+    .replace(new RegExp(keyword, 'gi'), '')
+    .replace(/\s+en\s+/gi, ' ')
+    .trim();
+}
+
+let nivelBrillo = 0; // 0 = normal, hasta 0.8 = muy oscuro (opacidad de la capa negra)
+
+function intentarBrillo(t){
+  if (!t.includes('brillo')) return null;
+  const overlay = document.getElementById('brilloOverlay');
+
+  if (/sub[ei]|aumenta|mas\s+brillo|más\s+brillo/.test(t)) {
+    nivelBrillo = Math.max(0, nivelBrillo - 0.2);
+    overlay.style.opacity = nivelBrillo;
+    return `Brillo simulado subido (esto oscurece/aclara solo esta pestaña, no el monitor real) 🔆`;
+  }
+  if (/baj[ae]|disminuye|menos\s+brillo/.test(t)) {
+    nivelBrillo = Math.min(0.8, nivelBrillo + 0.2);
+    overlay.style.opacity = nivelBrillo;
+    return `Brillo simulado bajado (esto oscurece/aclara solo esta pestaña, no el monitor real) 🔅`;
+  }
+  return null;
+}
+
+function intentarComando(texto) {
+  const t = texto.toLowerCase().trim();
+
+  const resultadoColor = intentarColorFondo(t);
+  if (resultadoColor) return resultadoColor;
+
+  const resultadoBrillo = intentarBrillo(t);
+  if (resultadoBrillo) return resultadoBrillo;
+
+  for (const util of UTILIDADES) {
+    if (util.keywords.some(kw => t.includes(kw))) {
+      return util.respuesta();
+    }
+  }
+
+  for (const sitio of SITIOS) {
+    const coincide = sitio.keywords.some(kw => t.includes(kw));
+    if (!coincide) continue;
+
+    const keywordUsada = sitio.keywords.find(kw => t.includes(kw));
+    const busqueda = extraerBusqueda(t, keywordUsada);
+
+    if (busqueda && sitio.busqueda) {
+      window.open(sitio.busqueda + encodeURIComponent(busqueda), '_blank');
+      return `Buscando "${busqueda}" en ${sitio.nombre}... ${sitio.emoji}`;
+    }
+    window.open(sitio.url, '_blank');
+    return `Abriendo ${sitio.nombre}... ${sitio.emoji}`;
+  }
+
+  // Si dijo "pon/reproducí/toca/quiero escuchar [algo]" sin mencionar un sitio específico,
+  // asumimos que quiere buscarlo en YouTube (lo más común para música/videos).
+  const matchPon = t.match(/^(pon(e|é)?|reproduc[ei]|reproduc[ií]r|toca|quiero escuchar)\s+(.+)/i);
+  if (matchPon && matchPon[3]) {
+    const busqueda = matchPon[3].trim();
+    window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(busqueda)}`, '_blank');
+    return `Buscando "${busqueda}" en YouTube... 🎬`;
+  }
+
+  return null;
+}
+
+async function handleSend(){
+  const text = inputEl.value.trim();
+  if(!text || sendBtn.disabled) return;
+  inputEl.value = '';
+  inputEl.style.height = '26px';
+
+  addBubble('user', text);
+
+  // Si es un comando (abrir algo), lo ejecutamos directo, sin llamar a las 5 IAs.
+  const resultadoComando = intentarComando(text);
+  if (resultadoComando) {
+    addBubble('assistant', resultadoComando);
+    return;
+  }
+
+  addTyping();
+  sendBtn.disabled = true;
+
+  claudeHistory.push({role:'user', content:text});
+  geminiHistory.push({role:'user', parts:[{text}]});
+  groqHistory.push({role:'user', content:text});
+  ollamaHistory.push({role:'user', content:text});
+  mistralHistory.push({role:'user', content:text});
+
+  try{
+    const response = await fetch(BACKEND_URL, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        claudeHistory,
+        geminiHistory,
+        groqHistory,
+        ollamaHistory,
+        mistralHistory,
+        question: text,
+        claudeModel: MODE_PRESETS[modeSelectEl.value].claude,
+        geminiModel: MODE_PRESETS[modeSelectEl.value].gemini,
+        groqModel: MODE_PRESETS[modeSelectEl.value].groq,
+        ollamaUrl: ollamaUrlInput.value.trim(),
+        ollamaModel: "llama3",
+        mistralModel: "mistral-small-latest"
+      })
+    });
+    const data = await response.json();
+    removeTyping();
+
+    if(data.error){
+      addBubble('assistant', 'Error: ' + data.error, true);
+    } else {
+      addBubble('assistant', data.fused);
+      if(data.claudeReply) claudeHistory.push({role:'assistant', content: data.claudeReply});
+      if(data.geminiReply) geminiHistory.push({role:'model', parts:[{text:data.geminiReply}]});
+      if(data.groqReply) groqHistory.push({role:'assistant', content: data.groqReply});
+      if(data.ollamaReply) ollamaHistory.push({role:'assistant', content: data.ollamaReply});
+      if(data.mistralReply) mistralHistory.push({role:'assistant', content: data.mistralReply});
+    }
+  }catch(err){
+    removeTyping();
+    addBubble('assistant', 'No se pudo conectar con el servidor: ' + err.message, true);
+  }finally{
+    sendBtn.disabled = false;
+    inputEl.focus();
+  }
+}
+
+formEl.addEventListener('submit', (e)=>{ e.preventDefault(); handleSend(); });
+sendBtn.addEventListener('click', (e)=>{ e.preventDefault(); handleSend(); });
+
+const MODE_LEVEL = { rapido: 1, equilibrado: 2, potencia: 3 };
+let lastModeLevel = MODE_LEVEL[modeSelectEl.value];
+modeSelectEl.addEventListener('change', ()=>{
+  const newLevel = MODE_LEVEL[modeSelectEl.value];
+  if(newLevel > lastModeLevel){
+    addBubble('assistant', 'Inteligencia aumentada. Ahora estoy pensando con más profundidad.');
+  } else if(newLevel < lastModeLevel){
+    addBubble('assistant', 'Modo ajustado para respuestas más rápidas.');
+  }
+  lastModeLevel = newLevel;
+});
+inputEl.addEventListener('keydown', (e)=>{
+  if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); handleSend(); }
+});
+inputEl.addEventListener('input', ()=>{
+  inputEl.style.height = '26px';
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 400) + 'px';
+});
+</script>
+</body>
+</html>
